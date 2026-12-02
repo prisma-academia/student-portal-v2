@@ -6,30 +6,45 @@ import { useEffect } from "react";
 import { toast } from "sonner";
 import { PdfButton } from "@/components/system/pdf-button";
 import { ResponsiveSheet } from "@/components/system/responsive-sheet";
+import { useBankTransfer } from "@/components/payments/bank-transfer";
 import { StatusPill } from "@/components/system/status-pill";
 import { Button } from "@/components/ui/button";
-import { initializePayment, pdfPaths } from "@/lib/api/student";
+import { initializePayment, pdfPaths, type TransferView } from "@/lib/api/student";
 import { formatDate, formatNaira, formatRelative } from "@/lib/format";
 import { isOverdue } from "@/lib/queries";
 import { cn } from "@/lib/utils";
 import type { Fee } from "@/types/student";
 
 /**
- * Start a Paystack checkout for a fee and hand the browser to the gateway.
- * `busy` stays true after the API answers, while Paystack loads, so the
+ * Pay a fee. Schools on bank transfer get the in-app transfer sheet (the
+ * account is issued here and shown at once). Schools on Paystack hand the
+ * browser to the checkout; `busy` then stays true while Paystack loads, so the
  * button doesn't fall back to idle mid-redirect.
  */
 export function usePayFee() {
+  const transfer = useBankTransfer();
   const m = useMutation({
     mutationFn: async (feeId: string) => {
       const res = await initializePayment(feeId);
       if (!res.ok) throw new Error(res.message);
-      const url = res.data?.authorizationUrl;
+      const data = res.data;
+      if (data?.mode === "bank_transfer" && data.transfer && data.paymentId) {
+        return { kind: "transfer" as const, feeId, view: data as TransferView };
+      }
+      const url = data?.authorizationUrl;
       if (!url) throw new Error("The payment gateway didn't return a checkout link. Try again.");
-      return url;
+      return { kind: "redirect" as const, url };
     },
-    onSuccess: (url) => {
-      window.location.href = url;
+    onSuccess: (r) => {
+      if (r.kind === "redirect") {
+        window.location.href = r.url;
+        return;
+      }
+      if (!transfer) {
+        toast.error("Payments can't open here. Reload the page and try again.");
+        return;
+      }
+      transfer.open({ feeId: r.feeId, label: feeLabelFor(r.feeId), initialView: r.view });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -42,7 +57,16 @@ export function usePayFee() {
     window.addEventListener("pageshow", onShow);
     return () => window.removeEventListener("pageshow", onShow);
   }, [reset]);
-  return { ...m, busy: m.isPending || m.isSuccess };
+  return { ...m, busy: m.isPending || (m.isSuccess && m.data?.kind === "redirect") };
+}
+
+/** The fee's name from the cached statement, for the transfer sheet's subtitle. */
+let feeNames: Map<string, string> = new Map();
+export function rememberFeeNames(fees: Fee[] | undefined) {
+  if (fees?.length) feeNames = new Map(fees.map((f) => [f._id, f.name ?? ""]));
+}
+function feeLabelFor(feeId: string) {
+  return feeNames.get(feeId);
 }
 
 export function feeStatus(fee: Fee) {
@@ -147,7 +171,7 @@ export function FeeSheet({
               onClick={() => pay.mutate(fee._id)}
             >
               <IconCreditCard />
-              {pay.busy ? "Opening Paystack…" : `Pay ${formatNaira(fee.amount)}`}
+              {pay.busy ? "Opening payment…" : `Pay ${formatNaira(fee.amount)}`}
             </Button>
           )
         ) : null
@@ -218,7 +242,7 @@ export function FeeSheet({
           {fee.description ? <p className="text-muted-foreground text-sm">{fee.description}</p> : null}
           {!fee.isPaid ? (
             <p className="text-muted-foreground text-xs">
-              You&apos;ll pay securely on Paystack, then come back here to see your receipt.
+              You&apos;ll get secure payment details next. Your receipt appears here once the fee is paid.
             </p>
           ) : null}
         </div>

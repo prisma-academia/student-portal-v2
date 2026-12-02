@@ -1,0 +1,62 @@
+// Types for index.js (vendored with it). Edit the canonical copy in shared/transfer-checkout.
+export type TransferState = 'awaiting' | 'underpaid' | 'expired' | 'paid' | 'late' | 'failed' | 'review';
+export type TransferDetails = { bankName: string; accountNumber: string; accountName: string; amountKobo: number; expiresAt: string };
+export type TransferView = {
+  mode: 'bank_transfer';
+  paymentId?: string;
+  reference?: string;
+  state: TransferState | 'none';
+  transfer: TransferDetails;
+  amountExpectedKobo: number;
+  amountReceivedKobo: number;
+  serverTime: string;
+  reused?: boolean;
+  [extra: string]: unknown;
+};
+export type SessionSnapshot = {
+  phase: 'idle' | 'starting' | 'active' | 'error';
+  view: TransferView | null;
+  error: string | null;
+  sentAt: number | null;
+  offsetMs: number;
+  nowMs: number;
+  remainingMs: number;
+  displayState: TransferState | null;
+  checking: boolean;
+};
+export type SessionOptions = {
+  storageKey: string;
+  initiate: () => Promise<TransferView>;
+  fetchStatus: (view: TransferView | null) => Promise<TransferView>;
+  pollMs?: number;
+  fastPollMs?: number;
+  hiddenPollMs?: number;
+  graceMs?: number;
+  now?: () => number;
+  storage?: Storage | null;
+};
+export type TransferSession = {
+  setHandlers(h: Partial<Pick<SessionOptions, 'initiate' | 'fetchStatus'>>): void;
+  getSnapshot(): SessionSnapshot;
+  subscribe(fn: () => void): () => void;
+  start(): Promise<void>;
+  renew(): Promise<void>;
+  markSent(): void;
+  refresh(): Promise<void>;
+  defer(): void;
+  finish(): void;
+  stop(): void;
+  isBusy(): boolean;
+};
+export type Saved = { view: TransferView; sentAt: number | null; deferred: boolean; savedAt: number; label?: string };
+export const FINAL_STATES: readonly TransferState[];
+export function createTransferSession(o: SessionOptions): TransferSession;
+export function readSaved(storageKey: string, storage?: Storage | null): Saved | null;
+export function listSaved(keyPrefix?: string, storage?: Storage | null): { key: string; saved: Saved }[];
+export function shouldResume(storageKey: string, o?: { now?: number; storage?: Storage | null; graceMs?: number }): boolean;
+export function hasDeferred(storageKey: string, o?: { now?: number; storage?: Storage | null }): boolean;
+export function clearSaved(storageKey: string, storage?: Storage | null): void;
+export function formatCountdown(ms: number): string;
+export function formatNairaFromKobo(kobo: number | undefined): string;
+export function amountForCopy(kobo: number): string;
+export function groupAccountNumber(n: string): string;

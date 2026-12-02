@@ -173,16 +173,41 @@ export async function cancelResit(registrationId: string) {
   return { ...res, message: serverMessage(res.data, "Resit registration cancelled") };
 }
 
+/** In-app bank transfer (Yusr): what the API returns to show and poll the payment sheet. */
+export type TransferView = {
+  mode: "bank_transfer";
+  paymentId: string;
+  reference: string;
+  state: "awaiting" | "underpaid" | "expired" | "paid" | "late" | "failed" | "review";
+  transfer: { bankName: string; accountNumber: string; accountName: string; amountKobo: number; expiresAt: string };
+  amountExpectedKobo: number;
+  amountReceivedKobo: number;
+  serverTime: string;
+  reused?: boolean;
+};
+
+/**
+ * Start paying a fee. Schools on Paystack answer with a checkout link
+ * (authorizationUrl); schools on bank transfer answer with the account to pay
+ * into (mode: "bank_transfer").
+ */
 export async function initializePayment(feeId: string) {
   const res = await apiPost<unknown>("/api/v1/payment/initialize", {
     fee: feeId,
   });
   if (!res.ok) return res;
-  const inner = unwrapData<{ authorizationUrl?: string }>(res.data);
+  const inner = unwrapData<{ authorizationUrl?: string } & Partial<TransferView>>(res.data);
   return {
     ...res,
     data: inner,
-  } as typeof res & { data: { authorizationUrl?: string } };
+  } as typeof res & { data: ({ authorizationUrl?: string } & Partial<TransferView>) | (TransferView & { authorizationUrl?: undefined }) };
+}
+
+/** Bank transfer: the payment's current state (the sheet polls this). */
+export async function getTransferStatus(paymentId: string) {
+  const res = await apiGet<unknown>(`/api/v1/payment/${encodeURIComponent(paymentId)}/transfer-status`);
+  if (!res.ok) return res;
+  return { ...res, data: unwrapData<TransferView>(res.data) };
 }
 
 export async function verifyPayment(reference: string) {

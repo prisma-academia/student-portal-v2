@@ -17,6 +17,8 @@ import { useState } from "react";
 import { SchoolLogo } from "@/components/brand/school-logo";
 import { StudentAvatar } from "@/components/student/student-avatar";
 import { NavPendingPill } from "@/components/system/nav-progress";
+import { BankTransferProvider } from "@/components/payments/bank-transfer";
+import { rememberFeeNames } from "@/components/payments/fee-parts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -42,6 +44,7 @@ import { useAuthStore } from "@/stores/auth-store";
 
 function useUnpaidCount() {
   const fees = useFees();
+  rememberFeeNames(fees.data);
   return splitFees(fees.data).outstanding.length;
 }
 
@@ -150,6 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const unpaid = useUnpaidCount();
 
   return (
+    <BankTransferProvider>
     <div className="flex min-h-dvh flex-col">
       <a
         href="#main"
@@ -252,5 +256,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </ul>
       </nav>
     </div>
+    </BankTransferProvider>
   );
 }

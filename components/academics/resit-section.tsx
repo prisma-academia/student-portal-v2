@@ -252,7 +252,7 @@ function RegistrationRow({
         <div className="mt-3 flex gap-2">
           <Button className="flex-1 sm:flex-none" loading={paying} disabled={payDisabled} onClick={onPay}>
             <IconCreditCard />
-            {paying ? "Opening Paystack…" : `Pay ${formatNaira(r.total)} now`}
+            {paying ? "Opening payment…" : `Pay ${formatNaira(r.total)} now`}
           </Button>
           <Button variant="outline" className="flex-1 sm:flex-none" disabled={payDisabled} onClick={onCancel}>
             Cancel
@@ -430,7 +430,7 @@ export function ResitSection({ carryOvers }: { carryOvers: AcademicSummary["outs
               {register.isPending
                 ? "Registering…"
                 : checkout
-                  ? "Opening Paystack…"
+                  ? "Opening payment…"
                   : `Register & pay ${formatNaira(barTotal)}`}
             </Button>
           </motion.div>

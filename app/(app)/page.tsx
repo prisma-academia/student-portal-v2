@@ -139,7 +139,7 @@ function NeedsAttention({ onOpenFee }: { onOpenFee: (f: Fee) => void }) {
               loading={pay.busy}
               onClick={() => (outstanding.length === 1 && next ? pay.mutate(next._id) : onOpenFee(next!))}
             >
-              {pay.busy ? "Opening Paystack…" : outstanding.length === 1 ? `Pay ${formatNaira(next?.amount)}` : "Pay next fee"}
+              {pay.busy ? "Opening payment…" : outstanding.length === 1 ? `Pay ${formatNaira(next?.amount)}` : "Pay next fee"}
             </Button>
             <Button asChild variant="outline" className="flex-1 sm:flex-none">
               <Link href="/payments">All fees</Link>

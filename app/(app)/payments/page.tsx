@@ -71,7 +71,7 @@ function ArrearsCallout({
             >
               <IconCreditCard />
               {pay.busy
-                ? "Opening Paystack…"
+                ? "Opening payment…"
                 : arrears.length === 1
                   ? `Pay ${formatNaira(oldest.amount)} now`
                   : "Pay now"}
@@ -134,7 +134,7 @@ function Statement({ fees, scope }: { fees: Fee[]; scope: string }) {
           onClick={() => pay.mutate(next._id)}
         >
           <IconCreditCard />
-          {pay.busy ? "Opening Paystack…" : `Pay ${formatNaira(next.amount)} now`}
+          {pay.busy ? "Opening payment…" : `Pay ${formatNaira(next.amount)} now`}
         </Button>
       ) : null}
       {paid.length ? (
