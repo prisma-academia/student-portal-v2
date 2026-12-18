@@ -166,8 +166,17 @@ function CourseRow({
         </p>
         {reg ? (
           <p className="mt-0.5 text-sm">{stateDetail(reg)}</p>
+        ) : course.closed ? (
+          <p className="text-danger mt-0.5 text-sm">
+            Resit closed {formatDate(course.deadline)}. Ask the school what happens next.
+          </p>
         ) : course.price == null ? (
           <p className="text-muted-foreground mt-0.5 text-sm">Price not set yet — ask the school.</p>
+        ) : null}
+        {course.deadline && !course.closed ? (
+          <p className="mt-0.5 text-sm">
+            Last day: <span className="font-semibold">{formatDate(course.deadline)}</span>
+          </p>
         ) : null}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
@@ -221,6 +230,7 @@ function RegistrationRow({
     .filter(Boolean)
     .join(" · ");
   const pending = r.state === "pending_payment";
+  const lapsed = pending ? r.lapsed : null;
 
   return (
     <li className="px-4 py-4 sm:px-5">
@@ -229,7 +239,11 @@ function RegistrationRow({
           <p className="num leading-snug font-semibold">{codes.join(", ") || "Resit"}</p>
           {meta ? <p className="text-muted-foreground mt-0.5 text-sm">{meta}</p> : null}
           <p className={cn("mt-0.5 text-sm", r.state === "cancelled" && "text-muted-foreground")}>
-            {r.state === "cancelled" && r.cancelledAt ? `Cancelled ${formatDate(r.cancelledAt)}.` : stateDetail(r)}
+            {r.state === "cancelled" && r.cancelledAt
+              ? `Cancelled ${formatDate(r.cancelledAt)}.`
+              : lapsed
+                ? `The last day to pay for ${lapsed.codes.join(", ")} was ${formatDate(lapsed.deadline)}. Cancel this registration, or ask the school.`
+                : stateDetail(r)}
           </p>
           {r.state === "waived" && r.waiveReason ? (
             <p className="text-muted-foreground text-sm">Reason: {r.waiveReason}</p>
@@ -250,10 +264,12 @@ function RegistrationRow({
 
       {pending ? (
         <div className="mt-3 flex gap-2">
-          <Button className="flex-1 sm:flex-none" loading={paying} disabled={payDisabled} onClick={onPay}>
-            <IconCreditCard />
-            {paying ? "Opening Paystack…" : `Pay ${formatNaira(r.total)} now`}
-          </Button>
+          {lapsed ? null : (
+            <Button className="flex-1 sm:flex-none" loading={paying} disabled={payDisabled} onClick={onPay}>
+              <IconCreditCard />
+              {paying ? "Opening Paystack…" : `Pay ${formatNaira(r.total)} now`}
+            </Button>
+          )}
           <Button variant="outline" className="flex-1 sm:flex-none" disabled={payDisabled} onClick={onCancel}>
             Cancel
           </Button>
@@ -482,7 +498,9 @@ export function ResitSection({ carryOvers }: { carryOvers: AcademicSummary["outs
         }
       >
         <p className="text-muted-foreground text-sm">
-          The resit fee comes off your account. You can register for these courses again later.
+          {cancelling?.lapsed
+            ? "The resit fee comes off your account. Courses past their last day can only be registered again by the school."
+            : "The resit fee comes off your account. You can register for these courses again later."}
         </p>
       </ResponsiveSheet>
     </section>

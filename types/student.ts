@@ -323,6 +323,10 @@ export type ResitCourse = {
   attempt?: number;
   /** Resit price for the current session; null when the school hasn't set one. */
   price: number | null;
+  /** Last day for this resit (the failed session's deadline); null or absent when there is none. */
+  deadline?: string | null;
+  /** The deadline has passed: only the school can still register it. */
+  closed?: boolean;
   canRegister: boolean;
   registration: { _id: string; state: ResitState; fee: string; paymentStarted?: boolean } | null;
 };
@@ -351,6 +355,8 @@ export type ResitRegistration = {
   cancelledAt?: string | null;
   createdByType?: "student" | "user";
   createdAt?: string;
+  /** Set while unpaid once the resit deadline has passed for some of its courses: it can't be paid online. */
+  lapsed?: { deadline: string; codes: string[] } | null;
 };
 
 export type ResitOverview = {
