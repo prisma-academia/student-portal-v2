@@ -94,7 +94,7 @@ function NeedsAttention({ onOpenFee }: { onOpenFee: (f: Fee) => void }) {
   const arrearsOwed = arrears.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
   const feeCount = `${outstanding.length} ${outstanding.length === 1 ? "fee" : "fees"}`;
   const next = outstanding[0];
-  const carryOvers = results.data?.outstanding ?? [];
+  const carryOvers = (results.data?.outstanding ?? []).filter((c) => c.state !== "failed");
   const missingContact = student && (!student.contactInfo?.phone || !student.contactInfo?.address);
 
   const items: ReactNode[] = [];
