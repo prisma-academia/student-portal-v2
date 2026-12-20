@@ -22,7 +22,6 @@ import {
   amountForCopy,
   formatCountdown,
   formatNairaFromKobo,
-  groupAccountNumber,
   listSaved,
   shouldResume,
 } from "@/lib/transfer-checkout/index.js";
@@ -347,11 +346,11 @@ function TransferPanel({
         <DetailRow label="Bank" value={t.bankName} icon={<IconBuildingBank className="size-4" aria-hidden />} />
         <DetailRow
           label="Account number"
-          value={<span className="num text-xl font-extrabold tracking-wide">{groupAccountNumber(t.accountNumber)}</span>}
+          value={<span className="num text-xl font-extrabold tracking-wide">{t.accountNumber}</span>}
           copy={expired ? undefined : t.accountNumber}
           copyLabel="account number"
         />
-        <DetailRow label="Account name" value={t.accountName} />
+        <DetailRow label="Account name" value={t.accountName} copy={expired ? undefined : t.accountName} copyLabel="account name" />
         <DetailRow
           label={underpaid ? "Amount left to send" : "Amount"}
           value={<span className="num text-xl font-extrabold">{formatNairaFromKobo(amountToSend)}</span>}
@@ -388,7 +387,7 @@ function DetailRow({
     <div className="flex items-center gap-3 px-4 py-3">
       <div className="min-w-0 flex-1">
         <dt className="text-muted-foreground text-xs font-semibold">{label}</dt>
-        <dd className="mt-0.5 flex items-center gap-1.5 font-semibold break-words">
+        <dd className="mt-0.5 flex items-center gap-1.5 font-semibold break-words whitespace-pre-wrap normal-case">
           {icon}
           {value}
         </dd>
