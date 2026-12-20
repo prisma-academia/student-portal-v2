@@ -94,7 +94,8 @@ function NeedsAttention({ onOpenFee }: { onOpenFee: (f: Fee) => void }) {
   const arrearsOwed = arrears.reduce((sum, f) => sum + (Number(f.amount) || 0), 0);
   const feeCount = `${outstanding.length} ${outstanding.length === 1 ? "fee" : "fees"}`;
   const next = outstanding[0];
-  const carryOvers = (results.data?.outstanding ?? []).filter((c) => c.state !== "failed");
+  const carryOvers = (results.data?.outstanding ?? []).filter((c) => c.state !== "failed" && c.state !== "must_repeat");
+  const mustRepeat = results.data?.mustRepeat ?? [];
   const missingContact = student && (!student.contactInfo?.phone || !student.contactInfo?.address);
 
   const items: ReactNode[] = [];
@@ -149,6 +150,23 @@ function NeedsAttention({ onOpenFee }: { onOpenFee: (f: Fee) => void }) {
       />,
     );
   }
+
+  mustRepeat.forEach((m) =>
+    items.push(
+      <AttentionItem
+        key={`repeat-${m.session.id}`}
+        tone="danger"
+        icon={<IconAlertTriangle />}
+        title={m.label}
+        detail={`You failed ${m.failedCount} courses in ${m.session.name} (limit: ${m.threshold}), so there are no resits`}
+        action={
+          <Button asChild variant="outline" className="w-full sm:w-auto">
+            <Link href="/academics">See details</Link>
+          </Button>
+        }
+      />,
+    ),
+  );
 
   if (carryOvers.length) {
     items.push(
@@ -224,7 +242,9 @@ function LatestOutcome({ summary }: { summary: AcademicSummary }) {
       ? "No failed courses"
       : o.status === "pass_co"
         ? `${n} ${n === 1 ? "course" : "courses"} to resit: ${o.failedCourses.join(", ")}`
-        : `${n} courses failed (limit: ${o.threshold})`;
+        : o.mustRepeat
+          ? `${n} ${n === 1 ? "course" : "courses"} failed, no resits`
+          : `${n} courses failed (limit: ${o.threshold})`;
 
   return (
     <Link

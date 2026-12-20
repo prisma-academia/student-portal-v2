@@ -211,6 +211,8 @@ export type ExamOutcome = {
   courseCount: number;
   /** Course codes. */
   failedCourses: string[];
+  /** The class must be repeated, so none of these courses is resat. */
+  mustRepeat?: boolean;
   /** The school's message, only when the status is fail. */
   message?: string;
   provisional?: boolean;
@@ -251,6 +253,16 @@ export type ClassRepeat = {
   failedCourses: string[];
 };
 
+/** A session in which the student failed enough courses to repeat the class; the school still has to confirm it. */
+export type RepeatLimit = {
+  session: { id: string; name: string };
+  label: string;
+  failedCount: number;
+  threshold: number;
+  /** Course codes. */
+  courses: string[];
+};
+
 /** Results from a programme the student has left. */
 export type PreviousProgramme = {
   program: { id: string; name: string; code?: string } | null;
@@ -281,7 +293,7 @@ export type AcademicSummary = {
   totalCredits: number;
   creditsEarned: number;
   classification: GradeClass | null;
-  /** Failed courses not passed since. state "failed": no resit is left. */
+  /** Failed courses not passed since. "failed": no resit is left. "must_repeat": the class is repeated instead. */
   outstanding: {
     courseId: string;
     code: string;
@@ -289,13 +301,15 @@ export type AcademicSummary = {
     credit: number;
     semester: string;
     attempts: number;
-    state?: "to_resit" | "failed";
+    state?: "to_resit" | "failed" | "must_repeat";
     failReason?: string | null;
   }[];
   /** Some results are not published yet, so there is no class of award. */
   provisional?: boolean;
   /** Newest first. */
   repeats?: ClassRepeat[];
+  /** Sessions at the repeat limit that the school hasn't decided on yet. */
+  mustRepeat?: RepeatLimit[];
   previousProgrammes?: PreviousProgramme[];
   /** The newest sitting's exam outcome, if any. */
   latestOutcome?: ExamOutcome | null;
@@ -327,6 +341,8 @@ export type ResitCourse = {
   deadline?: string | null;
   /** The deadline has passed: only the school can still register it. */
   closed?: boolean;
+  /** Set when the class must be repeated: the course can't be resat. */
+  stopped?: RepeatLimit | null;
   canRegister: boolean;
   registration: { _id: string; state: ResitState; fee: string; paymentStarted?: boolean } | null;
 };
@@ -357,6 +373,8 @@ export type ResitRegistration = {
   createdAt?: string;
   /** Set while unpaid once the resit deadline has passed for some of its courses: it can't be paid online. */
   lapsed?: { deadline: string; codes: string[] } | null;
+  /** Set while unpaid when the class must be repeated instead: it can't be paid. */
+  stopped?: RepeatLimit | null;
 };
 
 export type ResitOverview = {

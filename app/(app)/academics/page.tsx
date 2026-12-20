@@ -9,7 +9,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useId, useMemo, useState } from "react";
 import { OutcomeBanner } from "@/components/academics/exam-outcome";
-import { FailedCourses, RepeatNotice } from "@/components/academics/repeat-notice";
+import { FailedCourses, MustRepeatNotice, RepeatNotice } from "@/components/academics/repeat-notice";
 import { RESIT_ANCHOR, ResitSection } from "@/components/academics/resit-section";
 import { EmptyState } from "@/components/system/empty-state";
 import { PageHeader } from "@/components/system/page-header";
@@ -378,7 +378,8 @@ function ResultsTab() {
       </section>
 
       <RepeatNotice repeats={s.repeats ?? []} message={scheme?.repeatRule?.message} />
-      <ResitSection carryOvers={(s.outstanding ?? []).filter((c) => c.state !== "failed")} />
+      <MustRepeatNotice limits={s.mustRepeat ?? []} />
+      <ResitSection carryOvers={(s.outstanding ?? []).filter((c) => c.state !== "failed" && c.state !== "must_repeat")} />
       <FailedCourses courses={(s.outstanding ?? []).filter((c) => c.state === "failed")} />
 
       {sittings.length ? <SessionResults sittings={sittings} decimals={decimals} outcomeScope={outcomeScope} /> : null}

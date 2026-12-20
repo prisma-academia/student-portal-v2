@@ -231,6 +231,7 @@ function RegistrationRow({
     .join(" · ");
   const pending = r.state === "pending_payment";
   const lapsed = pending ? r.lapsed : null;
+  const stopped = pending ? r.stopped : null;
 
   return (
     <li className="px-4 py-4 sm:px-5">
@@ -241,7 +242,9 @@ function RegistrationRow({
           <p className={cn("mt-0.5 text-sm", r.state === "cancelled" && "text-muted-foreground")}>
             {r.state === "cancelled" && r.cancelledAt
               ? `Cancelled ${formatDate(r.cancelledAt)}.`
-              : lapsed
+              : stopped
+                ? `You failed ${stopped.failedCount} courses in ${stopped.session.name}, so you must repeat the class instead of resitting. Don't pay for this; you can cancel it.`
+                : lapsed
                 ? `The last day to pay for ${lapsed.codes.join(", ")} was ${formatDate(lapsed.deadline)}. Cancel this registration, or ask the school.`
                 : stateDetail(r)}
           </p>
@@ -264,7 +267,7 @@ function RegistrationRow({
 
       {pending ? (
         <div className="mt-3 flex gap-2">
-          {lapsed ? null : (
+          {lapsed || stopped ? null : (
             <Button className="flex-1 sm:flex-none" loading={paying} disabled={payDisabled} onClick={onPay}>
               <IconCreditCard />
               {paying ? "Opening payment…" : `Pay ${formatNaira(r.total)} now`}
@@ -357,7 +360,8 @@ export function ResitSection({ carryOvers }: { carryOvers: AcademicSummary["outs
     document.getElementById(RESIT_ANCHOR)?.scrollIntoView({ behavior: "smooth", block: "start" });
   }, [ready]);
 
-  const courses = useMemo(() => q.data?.courses ?? [], [q.data]);
+  // Courses of a class to repeat aren't resat: MustRepeatNotice explains them
+  const courses = useMemo(() => (q.data?.courses ?? []).filter((c) => !c.stopped), [q.data]);
   const chosen = courses.filter((c) => c.canRegister && c.price != null && selected.has(c.resultId));
   const total = chosen.reduce((sum, c) => sum + (c.price ?? 0), 0);
   const anyRegistrable = courses.some((c) => c.canRegister);
@@ -498,7 +502,9 @@ export function ResitSection({ carryOvers }: { carryOvers: AcademicSummary["outs
         }
       >
         <p className="text-muted-foreground text-sm">
-          {cancelling?.lapsed
+          {cancelling?.stopped
+            ? "The resit fee comes off your account."
+            : cancelling?.lapsed
             ? "The resit fee comes off your account. Courses past their last day can only be registered again by the school."
             : "The resit fee comes off your account. You can register for these courses again later."}
         </p>

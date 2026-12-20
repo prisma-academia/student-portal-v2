@@ -1,5 +1,5 @@
 import { IconCircleX, IconRepeat } from "@tabler/icons-react";
-import type { AcademicSummary, ClassRepeat } from "@/types/student";
+import type { AcademicSummary, ClassRepeat, RepeatLimit } from "@/types/student";
 
 const panel =
   "bg-danger-soft/60 rounded-[var(--radius-xl)] border border-[color-mix(in_oklch,var(--destructive)_22%,transparent)] p-4 sm:p-5";
@@ -33,6 +33,36 @@ export function RepeatNotice({ repeats, message }: { repeats: ClassRepeat[]; mes
           </section>
         );
       })}
+    </>
+  );
+}
+
+/** Tells a student they reached the limit of failed courses, before the school has confirmed the repeat. */
+export function MustRepeatNotice({ limits }: { limits: RepeatLimit[] }) {
+  if (!limits.length) return null;
+  return (
+    <>
+      {limits.map((m) => (
+        <section key={m.session.id} className={panel}>
+          <div className="flex items-start gap-3">
+            <IconRepeat className="text-danger mt-0.5 size-5 shrink-0" aria-hidden />
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{m.label}</p>
+              <p className="mt-1 text-sm">
+                You failed <span className="num">{m.failedCount}</span> courses in{" "}
+                <span className="num">{m.session.name}</span>. Failing <span className="num">{m.threshold}</span>{" "}
+                or more means repeating the class, so these courses can&apos;t be resat.
+              </p>
+              <p className="text-muted-foreground mt-1 text-sm">
+                Failed: <span className="num">{m.courses.join(", ")}</span>
+              </p>
+              <p className="mt-2 text-sm">
+                The school will confirm the class and session you join. Ask the school if you think this is wrong.
+              </p>
+            </div>
+          </div>
+        </section>
+      ))}
     </>
   );
 }

@@ -25,6 +25,7 @@ export function outcomeHeadline(o: ExamOutcome) {
     ].filter(Boolean);
     return `${o.label} — ${parts.join(", ")}`;
   }
+  if (o.mustRepeat) return `${o.label} — you failed ${plural(o.failedCount, "course")}`;
   if (o.status === "fail") {
     return `${o.label} — you failed ${plural(o.failedCount, "course")} (limit: ${o.threshold})`;
   }
