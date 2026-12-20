@@ -9,6 +9,7 @@ import {
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useId, useMemo, useState } from "react";
 import { OutcomeBanner } from "@/components/academics/exam-outcome";
+import { FailedCourses, RepeatNotice } from "@/components/academics/repeat-notice";
 import { RESIT_ANCHOR, ResitSection } from "@/components/academics/resit-section";
 import { EmptyState } from "@/components/system/empty-state";
 import { PageHeader } from "@/components/system/page-header";
@@ -58,12 +59,15 @@ function Sitting({
   decimals,
   defaultOpen,
   outcomeScope,
+  withSession = false,
 }: {
   sitting: ResultSitting;
   decimals: number;
   defaultOpen: boolean;
   /** The outcome shows on each sitting only when the school's rule works by semester. */
   outcomeScope: OutcomeScope;
+  /** A sitting of an earlier programme: names its session, and has no slip of its own. */
+  withSession?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = useId();
@@ -88,12 +92,23 @@ function Sitting({
           />
           <span className="min-w-0">
             <span className="block font-bold">
-              {sitting.semester}
+              {withSession ? label : sitting.semester}
               {level ? <span className="text-muted-foreground font-semibold"> · {level} level</span> : null}
+              {sitting.repeated ? (
+                <span className="bg-danger-soft text-danger ml-2 rounded px-1.5 py-0.5 text-xs font-semibold">Repeated</span>
+              ) : null}
             </span>
             <span className="text-muted-foreground block text-sm">
-              GPA <span className="num text-foreground font-semibold">{formatGpa(sitting.gpa, decimals)}</span> · CGPA{" "}
-              <span className="num text-foreground font-semibold">{formatGpa(sitting.cgpa, decimals)}</span> ·{" "}
+              GPA <span className="num text-foreground font-semibold">{formatGpa(sitting.gpa, decimals)}</span>
+              {sitting.provisional ? " so far" : ""} ·{" "}
+              {sitting.repeated ? (
+                "not counted"
+              ) : (
+                <>
+                  CGPA <span className="num text-foreground font-semibold">{formatGpa(sitting.cgpa, decimals)}</span>
+                </>
+              )}{" "}
+              ·{" "}
               <span className="num">{sitting.courses.length}</span> {sitting.courses.length === 1 ? "course" : "courses"}
               {failed ? (
                 <span className="text-danger font-semibold">
@@ -104,7 +119,7 @@ function Sitting({
             </span>
           </span>
         </button>
-        <PdfButton
+        {withSession ? null : <PdfButton
           size="sm"
           endpoint={pdfPaths.resultSlip(sitting.semester, {
             sessionId: sitting.session?.id,
@@ -115,7 +130,7 @@ function Sitting({
           disabled={!sitting.session?.id && !level}
         >
           Result slip
-        </PdfButton>
+        </PdfButton>}
       </header>
 
       {outcomeScope === "semester" ? (
@@ -153,6 +168,7 @@ function Sitting({
                 <span className="num">{c.credit}</span> units · score <span className="num">{c.score}</span> · GP{" "}
                 <span className="num">{c.gradePoint}</span>
               </p>
+              {c.failReason ? <p className="text-danger text-xs font-semibold">Failed: {c.failReason}</p> : null}
             </div>
             <GradeBadge grade={c.grade} pass={c.isPass} />
           </li>
@@ -199,7 +215,9 @@ function Sitting({
                 <GradeBadge grade={c.grade} pass={c.isPass} />
               </td>
               <td className="num py-3 text-right">{c.gradePoint}</td>
-              <td className="text-muted-foreground truncate py-3 pr-4 pl-6">{c.remark}</td>
+              <td className={cn("py-3 pr-4 pl-6", c.failReason ? "text-danger" : "text-muted-foreground truncate")}>
+                {c.failReason ?? c.remark}
+              </td>
             </tr>
           ))}
         </tbody>
@@ -317,7 +335,9 @@ function ResultsTab() {
     sittings.find((x) => x.outcome)?.outcome?.scope ??
     "semester";
 
-  if (!s || !sittings.length) {
+  const previous = s?.previousProgrammes ?? [];
+
+  if (!s || (!sittings.length && !previous.length)) {
     return (
       <EmptyState
         icon={<IconBook2 />}
@@ -338,7 +358,7 @@ function ResultsTab() {
             </div>
             <div className="pb-1">
               <p className={cn("text-lg font-bold", s.classification && !s.classification.isPass && "text-danger")}>
-                {s.classification?.name ?? "Not classified"}
+                {s.classification?.name ?? (s.provisional ? "Results still coming" : "Not classified")}
               </p>
               <p className="text-muted-foreground text-sm">
                 <span className="num">{s.creditsEarned}</span> of <span className="num">{s.totalCredits}</span> units earned
@@ -357,9 +377,29 @@ function ResultsTab() {
         ) : null}
       </section>
 
-      <ResitSection carryOvers={s.outstanding ?? []} />
+      <RepeatNotice repeats={s.repeats ?? []} message={scheme?.repeatRule?.message} />
+      <ResitSection carryOvers={(s.outstanding ?? []).filter((c) => c.state !== "failed")} />
+      <FailedCourses courses={(s.outstanding ?? []).filter((c) => c.state === "failed")} />
 
-      <SessionResults sittings={sittings} decimals={decimals} outcomeScope={outcomeScope} />
+      {sittings.length ? <SessionResults sittings={sittings} decimals={decimals} outcomeScope={outcomeScope} /> : null}
+      {previous.map((p, i) => (
+        <section key={p.program?.id ?? i} className="flex flex-col gap-3 border-t pt-5">
+          <div>
+            <h2 className="text-lg font-bold">Earlier programme: {p.program?.name ?? "Not recorded"}</h2>
+            <p className="text-muted-foreground text-sm">These results don&apos;t count in your current programme.</p>
+          </div>
+          {p.semesters.map((sitting) => (
+            <Sitting
+              key={`${sitting.session?.id}-${sitting.semester}`}
+              sitting={sitting}
+              decimals={p.gradingScheme?.gpaDecimals ?? 2}
+              defaultOpen={false}
+              outcomeScope="session"
+              withSession
+            />
+          ))}
+        </section>
+      ))}
     </div>
   );
 }

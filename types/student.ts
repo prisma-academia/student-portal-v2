@@ -193,6 +193,8 @@ export type ResultCourse = {
   /** The score is a resit score (only the latest score is shown). */
   isResit?: boolean;
   status: string;
+  /** Why the school failed the course whatever the score, e.g. "Malpractice". */
+  failReason?: string | null;
 };
 
 export type ExamOutcomeStatus = "pass" | "pass_co" | "fail";
@@ -203,6 +205,8 @@ export type ExamOutcome = {
   label: string;
   scope: "semester" | "session";
   failedCount: number;
+  /** Of the failed courses, how many can still be resat. */
+  resitCount?: number;
   threshold: number;
   courseCount: number;
   /** Course codes. */
@@ -228,6 +232,33 @@ export type ResultSitting = {
   outcome?: ExamOutcome | null;
   /** Some results of this sitting (or session) are not published yet. */
   outcomePending?: boolean;
+  /** Some courses of this sitting are not published yet, so its GPA can still change. */
+  provisional?: boolean;
+  /** The student repeats this year: it stays on record but doesn't count. */
+  repeated?: boolean;
+};
+
+/** A class the student repeats. */
+export type ClassRepeat = {
+  id: string;
+  status: "confirmed";
+  label: string;
+  session: { id: string; name: string } | null;
+  classLevel: { id: string; name: string } | null;
+  toSession: { id: string; name: string } | null;
+  toClassLevel: { id: string; name: string } | null;
+  /** Course codes. */
+  failedCourses: string[];
+};
+
+/** Results from a programme the student has left. */
+export type PreviousProgramme = {
+  program: { id: string; name: string; code?: string } | null;
+  gradingScheme: GradingSchemeSummary | null;
+  semesters: ResultSitting[];
+  cgpa: number | null;
+  totalCredits: number;
+  creditsEarned: number;
 };
 
 export type GradingSchemeSummary = {
@@ -239,6 +270,7 @@ export type GradingSchemeSummary = {
   bands: { grade: string; minScore: number; maxScore: number; point: number; remark?: string; isPass: boolean }[];
   classes: { name: string; minGpa: number; maxGpa: number; isPass: boolean }[];
   examOutcome?: { enabled: boolean; scope: "semester" | "session"; failThreshold: number };
+  repeatRule?: { enabled: boolean; failThreshold: number; label: string; message?: string };
 };
 
 /** Published academic record of the signed-in student. */
@@ -249,7 +281,22 @@ export type AcademicSummary = {
   totalCredits: number;
   creditsEarned: number;
   classification: GradeClass | null;
-  outstanding: { courseId: string; code: string; name: string; credit: number; semester: string; attempts: number }[];
+  /** Failed courses not passed since. state "failed": no resit is left. */
+  outstanding: {
+    courseId: string;
+    code: string;
+    name: string;
+    credit: number;
+    semester: string;
+    attempts: number;
+    state?: "to_resit" | "failed";
+    failReason?: string | null;
+  }[];
+  /** Some results are not published yet, so there is no class of award. */
+  provisional?: boolean;
+  /** Newest first. */
+  repeats?: ClassRepeat[];
+  previousProgrammes?: PreviousProgramme[];
   /** The newest sitting's exam outcome, if any. */
   latestOutcome?: ExamOutcome | null;
 };
@@ -276,6 +323,10 @@ export type ResitCourse = {
   attempt?: number;
   /** Resit price for the current session; null when the school hasn't set one. */
   price: number | null;
+  /** Last day for this resit (the failed session's deadline); null or absent when there is none. */
+  deadline?: string | null;
+  /** The deadline has passed: only the school can still register it. */
+  closed?: boolean;
   canRegister: boolean;
   registration: { _id: string; state: ResitState; fee: string; paymentStarted?: boolean } | null;
 };
@@ -304,6 +355,8 @@ export type ResitRegistration = {
   cancelledAt?: string | null;
   createdByType?: "student" | "user";
   createdAt?: string;
+  /** Set while unpaid once the resit deadline has passed for some of its courses: it can't be paid online. */
+  lapsed?: { deadline: string; codes: string[] } | null;
 };
 
 export type ResitOverview = {

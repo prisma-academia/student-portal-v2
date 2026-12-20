@@ -17,7 +17,14 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 
 /** The outcome's headline: the school's label plus what it means in numbers. */
 export function outcomeHeadline(o: ExamOutcome) {
-  if (o.status === "pass_co") return `${o.label} — ${plural(o.failedCount, "course")} to resit`;
+  if (o.status === "pass_co") {
+    const toResit = o.resitCount ?? o.failedCount;
+    const parts = [
+      toResit ? `${plural(toResit, "course")} to resit` : null,
+      o.failedCount > toResit ? `${plural(o.failedCount - toResit, "course")} failed` : null,
+    ].filter(Boolean);
+    return `${o.label} — ${parts.join(", ")}`;
+  }
   if (o.status === "fail") {
     return `${o.label} — you failed ${plural(o.failedCount, "course")} (limit: ${o.threshold})`;
   }
@@ -105,7 +112,7 @@ export function OutcomeBanner({
             {outcome.status === "fail" && outcome.message ? (
               <p className="mt-2 text-sm whitespace-pre-line">{outcome.message}</p>
             ) : null}
-            {outcome.status === "pass_co" && resitHref ? (
+            {outcome.status === "pass_co" && resitHref && (outcome.resitCount ?? outcome.failedCount) > 0 ? (
               <a
                 href={resitHref}
                 className="text-primary-ink mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline"
