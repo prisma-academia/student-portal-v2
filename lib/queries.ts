@@ -11,6 +11,7 @@ import {
   fetchResits,
   fetchResultsSummary,
 } from "@/lib/api/student";
+import { fetchLms } from "@/lib/api/lms";
 import { useAuthStore } from "@/stores/auth-store";
 import type { Fee, FeeStatement, Student } from "@/types/student";
 
@@ -26,6 +27,7 @@ export const qk = {
   memos: ["student", "memos"] as const,
   documents: ["student", "documents"] as const,
   courseForms: ["student", "course-form-summary"] as const,
+  lms: ["student", "lms"] as const,
 };
 
 async function unwrap<T>(p: Promise<{ ok: boolean; data: T | null; message: string }>) {
@@ -92,6 +94,11 @@ export function useDocuments() {
 
 export function useCourseForms() {
   return useQuery({ queryKey: qk.courseForms, queryFn: () => unwrap(fetchCourseFormSummary()) });
+}
+
+/** My Learning (PrismaLMS). { enabled: false } when the school has not switched the LMS on. */
+export function useLms() {
+  return useQuery({ queryKey: qk.lms, queryFn: () => unwrap(fetchLms()), staleTime: 60_000 });
 }
 
 /** Outstanding vs settled fees, outstanding sorted by due date. */

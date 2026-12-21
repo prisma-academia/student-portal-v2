@@ -8,6 +8,7 @@ import {
   IconClipboardList,
   IconCreditCard,
   IconFileCertificate,
+  IconSchool,
   IconUserExclamation,
 } from "@tabler/icons-react";
 import Link from "next/link";
@@ -36,6 +37,7 @@ import {
   splitFees,
   useEvents,
   useFees,
+  useLms,
   useMemos,
   useResults,
   useStudent,
@@ -317,6 +319,7 @@ function Standing() {
 }
 
 function QuickActions() {
+  const lms = useLms();
   return (
     <nav aria-label="Quick actions" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
       <ul className="flex gap-2 pb-1 sm:flex-wrap">
@@ -334,6 +337,15 @@ function QuickActions() {
             </Link>
           </Button>
         </li>
+        {lms.data?.enabled ? (
+          <li>
+            <Button asChild variant="outline" className="rounded-full">
+              <Link href="/learning">
+                <IconSchool /> My learning
+              </Link>
+            </Button>
+          </li>
+        ) : null}
         <li>
           <Button asChild variant="outline" className="rounded-full">
             <Link href="/academics?tab=forms">

@@ -6,6 +6,7 @@ import {
   IconKey,
   IconLogout,
   IconMoon,
+  IconSchool,
   IconSun,
   IconUserCircle,
 } from "@tabler/icons-react";
@@ -33,7 +34,7 @@ import { getConfig } from "@/lib/config";
 import { displayName, fullName } from "@/lib/format";
 import { NAV, isActive } from "@/lib/nav";
 import { navProgress } from "@/lib/nav-progress";
-import { splitFees, useFees, useStudent } from "@/lib/queries";
+import { splitFees, useFees, useLms, useStudent } from "@/lib/queries";
 import {
   applyThemePreference,
   readThemePreference,
@@ -53,6 +54,7 @@ function ProfileMenu() {
   const queryClient = useQueryClient();
   const logOut = useAuthStore((s) => s.logOut);
   const { data: student } = useStudent();
+  const lms = useLms();
   // The menu content only mounts on open (client-side), so reading storage here is safe.
   const [theme, setTheme] = useState<ThemePreference>(() =>
     typeof window === "undefined" ? "system" : readThemePreference(),
@@ -102,6 +104,14 @@ function ProfileMenu() {
             Change password
           </Link>
         </DropdownMenuItem>
+        {lms.data?.enabled ? (
+          <DropdownMenuItem asChild>
+            <Link href="/learning">
+              <IconSchool />
+              My learning
+            </Link>
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuSeparator />
         <DropdownMenuLabel>Appearance</DropdownMenuLabel>
         <DropdownMenuRadioGroup
