@@ -1,5 +1,5 @@
 import { getConfig } from "@/lib/config";
-import { useAuthStore } from "@/stores/auth-store";
+import { delegatedTab, useAuthStore } from "@/stores/auth-store";
 
 export type ApiResult<T> =
   | { ok: true; data: T; message: string }
@@ -42,7 +42,7 @@ export async function apiRequest<T = unknown>(
     if (!response.ok) {
       if (response.status === 401) {
         useAuthStore.getState().logOut();
-        redirectSignIn();
+        if (!delegatedTab) redirectSignIn();
         return {
           ok: false,
           data: null,

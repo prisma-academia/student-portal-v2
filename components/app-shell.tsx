@@ -41,7 +41,7 @@ import {
   type ThemePreference,
 } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { useAuthStore } from "@/stores/auth-store";
+import { delegatedTab, useAuthStore } from "@/stores/auth-store";
 
 function useUnpaidCount() {
   const fees = useFees();
@@ -65,7 +65,7 @@ function ProfileMenu() {
     navProgress.start();
     logOut();
     queryClient.clear();
-    router.replace("/auth/sign-in");
+    if (!delegatedTab) router.replace("/auth/sign-in");
   };
 
   return (

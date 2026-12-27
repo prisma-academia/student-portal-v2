@@ -1,5 +1,5 @@
 import { getConfig } from "@/lib/config";
-import { useAuthStore } from "@/stores/auth-store";
+import { delegatedTab, useAuthStore } from "@/stores/auth-store";
 
 /**
  * Fetch an authenticated PDF with the Bearer header (never a token in the URL).
@@ -25,7 +25,7 @@ export async function fetchPdf(endpoint: string, signal?: AbortSignal): Promise<
     }
     if (res.status === 401) {
       useAuthStore.getState().logOut();
-      window.location.href = "/auth/sign-in";
+      if (!delegatedTab) window.location.href = "/auth/sign-in";
     }
     throw new Error(message);
   }

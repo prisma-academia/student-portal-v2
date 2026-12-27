@@ -1,5 +1,6 @@
 "use client";
 
+import { DelegationNotice } from "./delegation-notice";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect, useState } from "react";
@@ -38,7 +39,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <MotionConfig reducedMotion="user">
         <NavProgress />
-        {children}
+        <DelegationNotice>{children}</DelegationNotice>
         <Toaster
           position="top-center"
           richColors
