@@ -1,5 +1,6 @@
 "use client";
 
+import { useOpenLms } from "@/components/learning/use-open-lms";
 import {
   IconAlertTriangle,
   IconArrowRight,
@@ -319,6 +320,7 @@ function Standing() {
 }
 
 function QuickActions() {
+  const launch = useOpenLms();
   const lms = useLms();
   return (
     <nav aria-label="Quick actions" className="-mx-4 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
@@ -338,10 +340,14 @@ function QuickActions() {
           </Button>
         </li>
         {lms.data?.enabled ? (
-          <li>
+          <li className="flex flex-wrap gap-2">
+            <Button className="rounded-full" disabled={launch.busy} onClick={launch.open}>
+              {launch.busy ? "Opening..." : "Open PrismaLMS"}
+            </Button>
             <Button asChild variant="outline" className="rounded-full">
               <Link href="/learning">
                 <IconSchool /> My learning
+                {lms.data.courses?.length ? ' (' + lms.data.courses.filter(c => c.completedAt).length + '/' + lms.data.courses.length + ' completed)' : null}
               </Link>
             </Button>
           </li>

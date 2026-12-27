@@ -42,7 +42,7 @@ function watchTime(seconds?: number) {
   return h ? `${h} h ${m} min` : `${m} min`;
 }
 
-function OpenButton({ label = "Open LMS", size = "lg", variant }: { label?: string; size?: "lg" | "default" | "sm"; variant?: "outline" }) {
+function OpenButton({ label = "Open PrismaLMS", size = "lg", variant }: { label?: string; size?: "lg" | "default" | "sm"; variant?: "outline" }) {
   const lms = useOpenLms();
   return (
     <Button size={size} variant={variant} loading={lms.busy} onClick={lms.open}>
@@ -55,14 +55,17 @@ function OpenButton({ label = "Open LMS", size = "lg", variant }: { label?: stri
 function Standing({ s }: { s: LmsSummary }) {
   const courses = s.courses ?? [];
   const done = courses.filter((c) => c.completedAt).length;
+  const average = courses.length ? Math.round(courses.reduce((sum, c) => sum + (c.progressPercent ?? 0), 0) / courses.length) : null;
   const items = [
+    { label: "Average progress", value: average === null ? "-" : average + "%" },
+    { label: "Ongoing", value: String(courses.filter(c => !c.completedAt && (c.progressPercent ?? 0) > 0).length) },
     { label: "Courses done", value: `${done}/${courses.length}` },
     { label: "Quiz average", value: pct(s.quizzes?.avgScore) },
     { label: "Certificates", value: String(s.certificates?.length ?? 0) },
     { label: "Video watched", value: watchTime(s.videoWatchedSeconds) },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-4">
+    <dl className="grid grid-cols-2 gap-x-6 gap-y-4 sm:grid-cols-3">
       {items.map((i) => (
         <div key={i.label} className="min-w-0">
           <dt className="text-muted-foreground text-sm">{i.label}</dt>
