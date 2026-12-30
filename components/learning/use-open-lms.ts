@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
@@ -15,6 +16,7 @@ export function useOpenLms() {
     mutationFn: async () => {
       const res = await launchLms();
       if (!res.ok) throw new Error(res.message || "The LMS could not be opened. Try again.");
+      if (!res.data?.url) trackEvent("lms_link_missing");
       if (!res.data?.url) throw new Error("The LMS didn't return a sign-in link. Try again.");
       return res.data.url;
     },

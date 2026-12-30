@@ -1,5 +1,7 @@
 "use client";
 
+import { trackError } from "@/lib/analytics";
+
 import { IconHome } from "@tabler/icons-react";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -14,6 +16,7 @@ export default function AppError({
   reset: () => void;
 }) {
   useEffect(() => {
+    trackError(error);
     if (process.env.NODE_ENV === "development") {
       console.error("[app route error]", error.message, error.digest);
     }

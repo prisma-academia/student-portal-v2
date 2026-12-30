@@ -1,5 +1,7 @@
 "use client";
 
+import { trackError } from "@/lib/analytics";
+
 import { IconRefresh } from "@tabler/icons-react";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
@@ -19,6 +21,7 @@ export default function AuthError({
   reset: () => void;
 }) {
   useEffect(() => {
+    trackError(error);
     if (process.env.NODE_ENV === "development") {
       console.error("[auth route error]", error.message, error.digest);
     }

@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 import {
   IconAlertTriangle,
   IconCircleCheck,
@@ -34,6 +36,9 @@ function StatusView() {
   const gatewayStatus = params.get("status");
   const reference = params.get("reference");
   const [outcome, setOutcome] = useState<Outcome>(reference ? "checking" : "invalid");
+  useEffect(() => {
+    if (outcome === "success" || outcome === "failed" || outcome === "pending") trackEvent(`payment_${outcome}`);
+  }, [outcome]);
   const [note, setNote] = useState("");
 
   useEffect(() => {

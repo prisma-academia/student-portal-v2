@@ -1,3 +1,4 @@
+import { resetAnalyticsSession } from "@/lib/analytics";
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { getConfig } from "@/lib/config";
@@ -50,7 +51,10 @@ export const useAuthStore = create<AuthState>()(
       logIn: ({ user, token, refreshToken }) =>
         set({ user: sanitizeStudent(user), token, refreshToken }),
       setUser: (user) => set({ user: sanitizeStudent(user) }),
-      logOut: () => delegatedTab ? exitDelegation() : set({ user: null, token: null, refreshToken: null }),
+      logOut: () => {
+        resetAnalyticsSession();
+        return delegatedTab ? exitDelegation() : set({ user: null, token: null, refreshToken: null });
+      },
     }),
     {
       name: "abcn_student_portal",

@@ -1,5 +1,7 @@
 "use client";
 
+import { trackEvent } from "@/lib/analytics";
+
 import {
   IconAlertTriangle,
   IconBuildingBank,
@@ -101,6 +103,11 @@ function BankTransferSheet({ feeId, label, initialView, onClosed }: OpenArgs & {
 
   const view = snap.view as TransferView | null;
   const state = snap.displayState as TransferView["state"] | null;
+
+  useEffect(() => {
+    if (state === "paid") trackEvent("payment_success");
+    if (state === "failed") trackEvent("payment_failed");
+  }, [state]);
 
   useEffect(() => {
     session.start();

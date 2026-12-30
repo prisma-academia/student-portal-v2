@@ -5,6 +5,7 @@ import { fileURLToPath } from "url";
 const appDir = dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
+  productionBrowserSourceMaps: process.env.PRIVATE_SOURCEMAPS === "true",
   // Lets a preview build sit beside a running server (NEXT_DIST_DIR=.next-preview).
   distDir: process.env.NEXT_DIST_DIR || ".next",
   turbopack: {
